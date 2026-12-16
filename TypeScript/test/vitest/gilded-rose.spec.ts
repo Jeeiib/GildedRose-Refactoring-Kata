@@ -78,4 +78,11 @@ describe('Gilded Rose', () => {
     expect(items[1].sellIn).toBe(1);
     expect(items[1].quality).toBe(1);
   });
+
+  it('applique la stratégie que la factory injectée lui donne', () => {
+    const toujoursQuarante = { update: (item: Item) => { item.quality = 40; } };
+    const items = new GildedRose([new Item(BRIE, 2, 0)], () => toujoursQuarante).updateQuality();
+
+    expect(items[0].quality).toBe(40);
+  });
 });
