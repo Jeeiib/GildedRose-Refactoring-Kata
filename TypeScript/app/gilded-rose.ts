@@ -1,3 +1,6 @@
+import { ItemUpdater } from './updaters/item-updater';
+import { updaterFor } from './updaters/updater-factory';
+
 export class Item {
   name: string;
   sellIn: number;
@@ -12,56 +15,19 @@ export class Item {
 
 export class GildedRose {
   items: Array<Item>;
+  private readonly chooseUpdater: (item: Item) => ItemUpdater;
 
-  constructor(items = [] as Array<Item>) {
+  // Injection de dépendances : la boutique reçoit la factory qui choisit les stratégies.
+  // La valeur par défaut garde l'appel existant new GildedRose(items) valable.
+  constructor(items = [] as Array<Item>, chooseUpdater: (item: Item) => ItemUpdater = updaterFor) {
     this.items = items;
+    this.chooseUpdater = chooseUpdater;
   }
 
+  // Plus aucun if sur le nom ici : chaque objet reçoit la stratégie de son type (polymorphisme).
   updateQuality() {
-    for (let i = 0; i < this.items.length; i++) {
-      if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {
-        if (this.items[i].quality > 0) {
-          if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {
-            this.items[i].quality = this.items[i].quality - 1
-          }
-        }
-      } else {
-        if (this.items[i].quality < 50) {
-          this.items[i].quality = this.items[i].quality + 1
-          if (this.items[i].name == 'Backstage passes to a TAFKAL80ETC concert') {
-            if (this.items[i].sellIn < 11) {
-              if (this.items[i].quality < 50) {
-                this.items[i].quality = this.items[i].quality + 1
-              }
-            }
-            if (this.items[i].sellIn < 6) {
-              if (this.items[i].quality < 50) {
-                this.items[i].quality = this.items[i].quality + 1
-              }
-            }
-          }
-        }
-      }
-      if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {
-        this.items[i].sellIn = this.items[i].sellIn - 1;
-      }
-      if (this.items[i].sellIn < 0) {
-        if (this.items[i].name != 'Aged Brie') {
-          if (this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {
-            if (this.items[i].quality > 0) {
-              if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {
-                this.items[i].quality = this.items[i].quality - 1
-              }
-            }
-          } else {
-            this.items[i].quality = this.items[i].quality - this.items[i].quality
-          }
-        } else {
-          if (this.items[i].quality < 50) {
-            this.items[i].quality = this.items[i].quality + 1
-          }
-        }
-      }
+    for (const item of this.items) {
+      this.chooseUpdater(item).update(item);
     }
 
     return this.items;

@@ -3,6 +3,7 @@ import { Item, GildedRose } from '@/gilded-rose';
 const BRIE = 'Aged Brie';
 const SULFURAS = 'Sulfuras, Hand of Ragnaros';
 const BACKSTAGE = 'Backstage passes to a TAFKAL80ETC concert';
+const CONJURED = 'Conjured Mana Cake';
 
 // Passe une journée sur un seul objet et renvoie l'objet mis à jour.
 function unJourPlusTard(name: string, sellIn: number, quality: number): Item {
@@ -69,6 +70,20 @@ describe('Gilded Rose', () => {
     });
   });
 
+  describe('Conjured (deux fois plus vite qu\'un objet normal)', () => {
+    it.each<Cas>([
+      ['perd 2 de qualité par jour', 3, 6, 2, 4],
+      ['perd encore 2 la veille de la date de vente', 1, 6, 0, 4],
+      ['perd 4 de qualité une fois la date passée', 0, 10, -1, 6],
+      ['ne descend jamais sous 0', 5, 1, 4, 0],
+      ['ne descend pas sous 0 même après la date', 0, 3, -1, 0],
+    ])('%s', (_, sellIn, quality, sellInAttendu, qualityAttendue) => {
+      const item = unJourPlusTard(CONJURED, sellIn, quality);
+      expect(item.sellIn).toBe(sellInAttendu);
+      expect(item.quality).toBe(qualityAttendue);
+    });
+  });
+
   it('met à jour tous les objets de la boutique, pas seulement le premier', () => {
     const items = new GildedRose([
       new Item('Elixir of the Mongoose', 5, 7),
@@ -77,5 +92,12 @@ describe('Gilded Rose', () => {
 
     expect(items[1].sellIn).toBe(1);
     expect(items[1].quality).toBe(1);
+  });
+
+  it('applique la stratégie que la factory injectée lui donne', () => {
+    const toujoursQuarante = { update: (item: Item) => { item.quality = 40; } };
+    const items = new GildedRose([new Item(BRIE, 2, 0)], () => toujoursQuarante).updateQuality();
+
+    expect(items[0].quality).toBe(40);
   });
 });
